@@ -1,0 +1,74 @@
+#!/bin/bash
+#SBATCH --job-name=sal_width_s5
+#SBATCH --partition=ou_bcs_normal
+#SBATCH --time=12:00:00
+#SBATCH --gpus=1
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=32G
+#SBATCH --array=0-6%3
+#SBATCH --output=/orcd/data/tpoggio/001/cheungb/Projects/self_assemble/logs/%x_%A_%a.out
+#SBATCH --error=/orcd/data/tpoggio/001/cheungb/Projects/self_assemble/logs/%x_%A_%a.err
+
+set -euo pipefail
+
+PROJECT_ROOT=${PROJECT_ROOT:-/orcd/data/tpoggio/001/cheungb/Projects/self_assemble}
+DATA_ROOT=${DATA_ROOT:-${PROJECT_ROOT}/data}
+OUTPUT_ROOT=${OUTPUT_ROOT:-/orcd/scratch/bcs/001/$USER/self_assemble}
+CONDA_ENV=${CONDA_ENV:-resnet-cifar10}
+RATIO_LIST=${RATIO_LIST:-1.0,2.0,4.0,5.0,7.5,8.0,10.0}
+SEEDS=${SEEDS:-0,1,2,3,4}
+
+export HF_HOME=${HF_HOME:-/orcd/scratch/bcs/001/$USER/.cache/huggingface}
+export TORCH_HOME=${TORCH_HOME:-/orcd/scratch/bcs/001/$USER/.cache/torch}
+export CONDA_PKGS_DIRS=${CONDA_PKGS_DIRS:-/orcd/scratch/bcs/001/$USER/.conda/pkgs}
+
+/bin/mkdir -p "$PROJECT_ROOT/logs" "$DATA_ROOT" "$OUTPUT_ROOT"
+
+set +u
+source "$HOME/miniconda3/etc/profile.d/conda.sh"
+set -u
+conda activate "$CONDA_ENV"
+
+cd "$PROJECT_ROOT"
+
+IFS=',' read -r -a RATIOS <<< "$RATIO_LIST"
+TASK_ID=${SLURM_ARRAY_TASK_ID:-0}
+if [ "$TASK_ID" -ge "${#RATIOS[@]}" ]; then
+  echo "SLURM_ARRAY_TASK_ID=$TASK_ID exceeds ratio list length ${#RATIOS[@]}"
+  exit 1
+fi
+RATIO=${RATIOS[$TASK_ID]}
+
+EXTRA_ARGS=()
+if [ -n "${UPDATE_CLIP:-}" ]; then
+  EXTRA_ARGS+=(--update-clip "$UPDATE_CLIP")
+fi
+if [ -n "${WEIGHT_CLIP:-}" ]; then
+  EXTRA_ARGS+=(--weight-clip "$WEIGHT_CLIP")
+fi
+
+python -u experiments/cifar10_width_sweep.py \
+  --ratios "$RATIO" \
+  --seeds "$SEEDS" \
+  --device auto \
+  --epochs "${EPOCHS:-50}" \
+  --batch-size "${BATCH_SIZE:-256}" \
+  --num-workers "${NUM_WORKERS:-8}" \
+  --depth "${DEPTH:-5}" \
+  --hidden-width "${HIDDEN_WIDTH:-200}" \
+  --init-mode "${INIT_MODE:-random}" \
+  --init-scale "${INIT_SCALE:-1.0}" \
+  --base-lr "${BASE_LR:-0.005}" \
+  --weight-decay "${WEIGHT_DECAY:-0.0005}" \
+  --loss-type "${LOSS_TYPE:-ce}" \
+  --downstream-activation "${DOWNSTREAM_ACTIVATION:-linear}" \
+  --output-activation "${OUTPUT_ACTIVATION:-linear}" \
+  --sal-update-variant "${SAL_UPDATE_VARIANT:-equation}" \
+  --lr-w-ratio "${LR_W_RATIO:-1.0}" \
+  --lr-v-ratio "${LR_V_RATIO:-0.5}" \
+  --lr-bar-w-ratio "${LR_BAR_W_RATIO:-2.0}" \
+  --lr-bar-v-ratio "${LR_BAR_V_RATIO:-1.0}" \
+  --run-name "width_s5_job${SLURM_ARRAY_JOB_ID}_ratio${RATIO}" \
+  --data-root "$DATA_ROOT" \
+  --output-dir "$OUTPUT_ROOT" \
+  "${EXTRA_ARGS[@]}"
