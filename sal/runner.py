@@ -42,6 +42,7 @@ class RunConfig:
     forward_init_scale: Optional[float] = None
     feedback_init_scale: Optional[float] = None
     bar_w_init_scale: Optional[float] = None
+    bar_v_init_scale: Optional[float] = None
     sgd_like_alpha: float = 0.0
     sgd_like_alpha_v: Optional[float] = None
     sgd_like_alpha_bar_w: Optional[float] = None
@@ -337,6 +338,7 @@ def train_sal(config: RunConfig) -> Dict[str, object]:
         forward_init_scale=config.forward_init_scale,
         feedback_init_scale=config.feedback_init_scale,
         bar_w_init_scale=config.bar_w_init_scale,
+        bar_v_init_scale=config.bar_v_init_scale,
         sgd_like_alpha=config.sgd_like_alpha,
         sgd_like_alpha_v=config.sgd_like_alpha_v,
         sgd_like_alpha_bar_w=config.sgd_like_alpha_bar_w,

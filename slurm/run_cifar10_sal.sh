@@ -54,6 +54,9 @@ fi
 if [ -n "${BAR_W_INIT_SCALE:-}" ]; then
   EXTRA_ARGS+=(--bar-w-init-scale "$BAR_W_INIT_SCALE")
 fi
+if [ -n "${BAR_V_INIT_SCALE:-}" ]; then
+  EXTRA_ARGS+=(--bar-v-init-scale "$BAR_V_INIT_SCALE")
+fi
 if [ -n "${SGD_LIKE_ALPHA:-}" ]; then
   EXTRA_ARGS+=(--sgd-like-alpha "$SGD_LIKE_ALPHA")
 fi

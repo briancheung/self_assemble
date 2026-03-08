@@ -37,6 +37,7 @@ class SALMLP:
         forward_init_scale: float | None,
         feedback_init_scale: float | None,
         bar_w_init_scale: float | None,
+        bar_v_init_scale: float | None,
         sgd_like_alpha: float,
         sgd_like_alpha_v: float | None,
         sgd_like_alpha_bar_w: float | None,
@@ -86,6 +87,7 @@ class SALMLP:
         self.forward_init_scale = init_scale if forward_init_scale is None else forward_init_scale
         self.feedback_init_scale = init_scale if feedback_init_scale is None else feedback_init_scale
         self.bar_w_init_scale = self.feedback_init_scale if bar_w_init_scale is None else bar_w_init_scale
+        self.bar_v_init_scale = self.feedback_init_scale if bar_v_init_scale is None else bar_v_init_scale
         self.sgd_like_alpha = sgd_like_alpha
         if self.init_mode == "sgd_like":
             default_component_alpha = 1.0
@@ -124,7 +126,7 @@ class SALMLP:
             self.bW.append(torch.zeros((d_next,), device=self.device, dtype=self.dtype))
             self.V.append(self._init_matrix(b_l, d_l, self.feedback_init_scale, self.feedback_init_dist))
             self.barW.append(self._init_matrix(b_l, b_next, self.bar_w_init_scale, self.feedback_init_dist))
-            self.barV.append(self._init_matrix(d_next, b_next, self.feedback_init_scale, self.feedback_init_dist))
+            self.barV.append(self._init_matrix(d_next, b_next, self.bar_v_init_scale, self.feedback_init_dist))
 
         if (
             self.sgd_like_alpha_v > 0.0
@@ -202,12 +204,18 @@ class SALMLP:
     @torch.no_grad()
     def parameter_norm_metrics(self) -> Dict[str, float | List[float]]:
         w_fro = [float(w.norm().item()) for w in self.W]
+        v_fro = [float(v.norm().item()) for v in self.V]
         bar_w_fro = [float(w.norm().item()) for w in self.barW]
+        bar_v_fro = [float(v.norm().item()) for v in self.barV]
         return {
             "mean_w_fro": float(sum(w_fro) / len(w_fro)),
+            "mean_v_fro": float(sum(v_fro) / len(v_fro)),
             "mean_bar_w_fro": float(sum(bar_w_fro) / len(bar_w_fro)),
+            "mean_bar_v_fro": float(sum(bar_v_fro) / len(bar_v_fro)),
             "w_fro": w_fro,
+            "v_fro": v_fro,
             "bar_w_fro": bar_w_fro,
+            "bar_v_fro": bar_v_fro,
         }
 
     def forward_upstream(self, x: torch.Tensor) -> List[torch.Tensor]:

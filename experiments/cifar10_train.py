@@ -35,6 +35,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--forward-init-scale", type=float, default=None)
     parser.add_argument("--feedback-init-scale", type=float, default=None)
     parser.add_argument("--bar-w-init-scale", type=float, default=None)
+    parser.add_argument("--bar-v-init-scale", type=float, default=None)
     parser.add_argument("--sgd-like-alpha", type=float, default=0.0)
     parser.add_argument("--sgd-like-alpha-v", type=float, default=None)
     parser.add_argument("--sgd-like-alpha-bar-w", type=float, default=None)
@@ -125,6 +126,7 @@ def main() -> None:
         forward_init_scale=args.forward_init_scale,
         feedback_init_scale=args.feedback_init_scale,
         bar_w_init_scale=args.bar_w_init_scale,
+        bar_v_init_scale=args.bar_v_init_scale,
         sgd_like_alpha=args.sgd_like_alpha,
         sgd_like_alpha_v=args.sgd_like_alpha_v,
         sgd_like_alpha_bar_w=args.sgd_like_alpha_bar_w,
