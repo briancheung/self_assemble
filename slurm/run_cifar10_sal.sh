@@ -32,7 +32,11 @@ echo "Host: $(hostname)"
 echo "Job: ${SLURM_JOB_ID:-none}"
 nvidia-smi -L || true
 
-RUN_NAME=${RUN_NAME:-sal_cifar10_seed${SEED:-0}_job${SLURM_JOB_ID}}
+DEFAULT_RUN_NAME="sal_cifar10_seed${SEED:-0}_job${SLURM_JOB_ID}"
+if [ -n "${RUN_NAME_TAG:-}" ]; then
+  DEFAULT_RUN_NAME="${RUN_NAME_TAG}_seed${SEED:-0}_job${SLURM_JOB_ID}"
+fi
+RUN_NAME=${RUN_NAME:-$DEFAULT_RUN_NAME}
 
 EXTRA_ARGS=()
 if [ -n "${UPDATE_CLIP:-}" ]; then
