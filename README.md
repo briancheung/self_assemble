@@ -73,6 +73,28 @@ Run the depth-5 strict-random transport sweep:
 sbatch slurm/run_cifar10_sal_random_transport_array.sh
 ```
 
+## Autonomous Codex Loop
+
+For a generic autonomous research loop driven by the local `codex` CLI and [`program.md`](program.md), use:
+
+```bash
+python experiments/codex_research_loop.py \
+  --output-root /orcd/scratch/bcs/001/$USER/self_assemble
+```
+
+On Engaging / BCS, the recommended launcher is:
+
+```bash
+sbatch slurm/run_codex_research_loop.sh
+```
+
+Notes:
+- `codex` must already be installed and authenticated on the node that runs the loop.
+- The loop appends durable experiment notes to `logs/codex_research_journal.md`.
+- Supervisor state and per-iteration Codex transcripts are written under `logs/codex_research_loop/`.
+- The default loop mode is fully autonomous: `CODEX_SANDBOX=danger-full-access` and `CODEX_APPROVAL_POLICY=never`.
+- Useful submit-time overrides include `CODEX_MODEL=...`, `CODEX_SEARCH=1`, `ITERATION_TIMEOUT_MINUTES=...`, and `EXTRA_INSTRUCTION_FILE=...`.
+
 Useful overrides (at submit time):
 
 ```bash
