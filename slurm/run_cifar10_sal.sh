@@ -32,6 +32,8 @@ echo "Host: $(hostname)"
 echo "Job: ${SLURM_JOB_ID:-none}"
 nvidia-smi -L || true
 
+RUN_NAME=${RUN_NAME:-sal_cifar10_seed${SEED:-0}_job${SLURM_JOB_ID}}
+
 EXTRA_ARGS=()
 if [ -n "${UPDATE_CLIP:-}" ]; then
   EXTRA_ARGS+=(--update-clip "$UPDATE_CLIP")
@@ -184,7 +186,8 @@ python -u experiments/cifar10_train.py \
   --lr-v-ratio "${LR_V_RATIO:-0.5}" \
   --lr-bar-w-ratio "${LR_BAR_W_RATIO:-2.0}" \
   --lr-bar-v-ratio "${LR_BAR_V_RATIO:-1.0}" \
-  --run-name "sal_cifar10_seed${SEED:-0}_job${SLURM_JOB_ID}" \
+  --run-name "$RUN_NAME" \
   --data-root "$DATA_ROOT" \
   --output-dir "$OUTPUT_ROOT" \
+  --log-every "${LOG_EVERY:-50}" \
   "${EXTRA_ARGS[@]}"
