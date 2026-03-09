@@ -30,6 +30,20 @@ conda activate "$CONDA_ENV"
 cd "$PROJECT_ROOT"
 
 SEED=${SLURM_ARRAY_TASK_ID}
+echo "Host: $(hostname)"
+echo "Job: ${SLURM_ARRAY_JOB_ID:-none} Task: ${SLURM_ARRAY_TASK_ID:-0}"
+nvidia-smi -L || true
+
+DEFAULT_RUN_NAME="sal_cifar10_s5_seed${SEED}_job${SLURM_ARRAY_JOB_ID}"
+if [ -n "${RUN_NAME_TAG:-}" ]; then
+  DEFAULT_RUN_NAME="${RUN_NAME_TAG}_seed${SEED}_job${SLURM_ARRAY_JOB_ID}"
+fi
+RUN_NAME=${RUN_NAME:-$DEFAULT_RUN_NAME}
+RUN_OUTPUT_DIR="$OUTPUT_ROOT/$RUN_NAME"
+
+echo "Run name: $RUN_NAME"
+echo "Metrics path: $RUN_OUTPUT_DIR/metrics.json"
+
 EXTRA_ARGS=()
 if [ -n "${UPDATE_CLIP:-}" ]; then
   EXTRA_ARGS+=(--update-clip "$UPDATE_CLIP")
@@ -49,8 +63,23 @@ fi
 if [ -n "${FEEDBACK_INIT_SCALE:-}" ]; then
   EXTRA_ARGS+=(--feedback-init-scale "$FEEDBACK_INIT_SCALE")
 fi
+if [ -n "${BAR_W_INIT_SCALE:-}" ]; then
+  EXTRA_ARGS+=(--bar-w-init-scale "$BAR_W_INIT_SCALE")
+fi
+if [ -n "${BAR_V_INIT_SCALE:-}" ]; then
+  EXTRA_ARGS+=(--bar-v-init-scale "$BAR_V_INIT_SCALE")
+fi
 if [ -n "${SGD_LIKE_ALPHA:-}" ]; then
   EXTRA_ARGS+=(--sgd-like-alpha "$SGD_LIKE_ALPHA")
+fi
+if [ -n "${SGD_LIKE_ALPHA_V:-}" ]; then
+  EXTRA_ARGS+=(--sgd-like-alpha-v "$SGD_LIKE_ALPHA_V")
+fi
+if [ -n "${SGD_LIKE_ALPHA_BAR_W:-}" ]; then
+  EXTRA_ARGS+=(--sgd-like-alpha-bar-w "$SGD_LIKE_ALPHA_BAR_W")
+fi
+if [ -n "${SGD_LIKE_ALPHA_BAR_V:-}" ]; then
+  EXTRA_ARGS+=(--sgd-like-alpha-bar-v "$SGD_LIKE_ALPHA_BAR_V")
 fi
 if [ -n "${FEEDBACK_RENORM:-}" ]; then
   EXTRA_ARGS+=(--feedback-renorm "$FEEDBACK_RENORM")
@@ -100,6 +129,15 @@ fi
 if [ -n "${WARMUP_BAR_V_SCALE:-}" ]; then
   EXTRA_ARGS+=(--warmup-bar-v-scale "$WARMUP_BAR_V_SCALE")
 fi
+if [ "${UPSTREAM_BIAS:-0}" = "1" ]; then
+  EXTRA_ARGS+=(--upstream-bias)
+fi
+if [ -n "${TRAIN_SUBSET:-}" ]; then
+  EXTRA_ARGS+=(--train-subset "$TRAIN_SUBSET")
+fi
+if [ -n "${TEST_SUBSET:-}" ]; then
+  EXTRA_ARGS+=(--test-subset "$TEST_SUBSET")
+fi
 
 python -u experiments/cifar10_train.py \
   --method sal \
@@ -107,9 +145,12 @@ python -u experiments/cifar10_train.py \
   --epochs "${EPOCHS:-50}" \
   --batch-size "${BATCH_SIZE:-256}" \
   --num-workers "${NUM_WORKERS:-8}" \
+  --input-normalization "${INPUT_NORMALIZATION:-standard}" \
   --depth "${DEPTH:-5}" \
   --hidden-width "${HIDDEN_WIDTH:-200}" \
   --downstream-width "${DOWNSTREAM_WIDTH:-200}" \
+  --downstream-layout "${DOWNSTREAM_LAYOUT:-aligned}" \
+  --init-dist "${INIT_DIST:-gaussian}" \
   --init-mode "${INIT_MODE:-random}" \
   --init-scale "${INIT_SCALE:-1.0}" \
   --base-lr "${BASE_LR:-0.005}" \
@@ -122,7 +163,8 @@ python -u experiments/cifar10_train.py \
   --lr-v-ratio "${LR_V_RATIO:-0.5}" \
   --lr-bar-w-ratio "${LR_BAR_W_RATIO:-2.0}" \
   --lr-bar-v-ratio "${LR_BAR_V_RATIO:-1.0}" \
-  --run-name "sal_cifar10_s5_seed${SEED}_job${SLURM_ARRAY_JOB_ID}" \
+  --run-name "$RUN_NAME" \
   --data-root "$DATA_ROOT" \
   --output-dir "$OUTPUT_ROOT" \
+  --log-every "${LOG_EVERY:-50}" \
   "${EXTRA_ARGS[@]}"
