@@ -1,4 +1,5 @@
 import json
+import os
 import random
 from dataclasses import asdict, is_dataclass
 from pathlib import Path
@@ -37,5 +38,8 @@ def to_jsonable(value: Any) -> Any:
 
 def write_json(path: Path, payload: Any) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8") as f:
+    tmp_path = path.with_name(f".{path.name}.tmp")
+    with tmp_path.open("w", encoding="utf-8") as f:
         json.dump(to_jsonable(payload), f, indent=2)
+        f.write("\n")
+    os.replace(tmp_path, path)

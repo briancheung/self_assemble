@@ -37,6 +37,10 @@ if [ -n "${RUN_NAME_TAG:-}" ]; then
   DEFAULT_RUN_NAME="${RUN_NAME_TAG}_seed${SEED:-0}_job${SLURM_JOB_ID}"
 fi
 RUN_NAME=${RUN_NAME:-$DEFAULT_RUN_NAME}
+RUN_OUTPUT_DIR="$OUTPUT_ROOT/$RUN_NAME"
+
+echo "Run name: $RUN_NAME"
+echo "Metrics path: $RUN_OUTPUT_DIR/metrics.json"
 
 EXTRA_ARGS=()
 if [ -n "${UPDATE_CLIP:-}" ]; then

@@ -163,6 +163,43 @@ def _mean_sample_norms(values: List[torch.Tensor]) -> List[float]:
     return [float(t.norm(dim=1).mean().item()) for t in values]
 
 
+def _resolve_run_name(config: RunConfig, method: str) -> str:
+    if config.run_name:
+        return config.run_name
+    return f"{method}_cifar10_seed{config.seed}_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
+
+
+def _build_result_payload(
+    method: str,
+    config: RunConfig,
+    run_name: str,
+    device: torch.device,
+    history: List[Dict[str, object]],
+    best_test_acc: float,
+    status: str,
+    *,
+    init_metrics: Optional[Dict[str, object]] = None,
+    diverged_epoch: Optional[int] = None,
+) -> Dict[str, object]:
+    result = {
+        "method": method,
+        "status": status,
+        "config": config,
+        "run_name": run_name,
+        "device": str(device),
+        "epoch": int(history[-1]["epoch"]) if history else 0,
+        "epochs": config.epochs,
+        "best_test_acc": max(best_test_acc, 0.0),
+        "final_test_acc": history[-1]["test_acc"] if history else 0.0,
+        "history": history,
+    }
+    if init_metrics is not None:
+        result["init_metrics"] = init_metrics
+    if diverged_epoch is not None:
+        result["diverged_epoch"] = diverged_epoch
+    return result
+
+
 @torch.no_grad()
 def _eval_sal(model: SALMLP, loader: torch.utils.data.DataLoader, device: torch.device, loss_type: str) -> Dict[str, float]:
     total_loss = 0.0
@@ -309,6 +346,8 @@ def _train_epoch_sal(
 def train_sal(config: RunConfig) -> Dict[str, object]:
     set_seed(config.seed)
     device = choose_device(config.device)
+    run_name = _resolve_run_name(config, "sal")
+    out_dir = Path(config.output_dir) / run_name
 
     data = build_cifar10_loaders(
         data_root=config.data_root,
@@ -349,14 +388,29 @@ def train_sal(config: RunConfig) -> Dict[str, object]:
 
     history: List[Dict[str, object]] = []
     best_test_acc = -1.0
+    diverged_epoch: Optional[int] = None
     init_metrics = {
         "alignment": model.alignment_metrics(),
         "parameter_norms": model.parameter_norm_metrics(),
     }
+    write_json(
+        out_dir / "metrics.json",
+        _build_result_payload(
+            "sal",
+            config,
+            run_name,
+            device,
+            history,
+            best_test_acc,
+            "running",
+            init_metrics=init_metrics,
+        ),
+    )
     for epoch in range(1, config.epochs + 1):
         ratios, warmup_scales, schedule_mode = _scheduled_lr_ratios(config, epoch)
         train_metrics = _train_epoch_sal(model, data.train_loader, device, config, ratios)
         if train_metrics["diverged"] > 0:
+            diverged_epoch = epoch
             print(f"[SAL][epoch {epoch:03d}] diverged (non-finite loss). stopping early.")
             break
         test_metrics = _eval_sal(model, data.test_loader, device, config.loss_type)
@@ -389,24 +443,36 @@ def train_sal(config: RunConfig) -> Dict[str, object]:
         }
         history.append(row)
         best_test_acc = max(best_test_acc, test_metrics["acc"])
+        write_json(
+            out_dir / "metrics.json",
+            _build_result_payload(
+                "sal",
+                config,
+                run_name,
+                device,
+                history,
+                best_test_acc,
+                "running",
+                init_metrics=init_metrics,
+            ),
+        )
         print(
             f"[SAL][epoch {epoch:03d}] "
             f"train_acc={train_metrics['acc']:.4f} test_acc={test_metrics['acc']:.4f} "
             f"train_loss={train_metrics['loss']:.4f} test_loss={test_metrics['loss']:.4f}"
         )
 
-    run_name = config.run_name or f"sal_cifar10_seed{config.seed}_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
-    out_dir = Path(config.output_dir) / run_name
-    result = {
-        "method": "sal",
-        "config": config,
-        "run_name": run_name,
-        "device": str(device),
-        "init_metrics": init_metrics,
-        "best_test_acc": best_test_acc,
-        "final_test_acc": history[-1]["test_acc"] if history else 0.0,
-        "history": history,
-    }
+    result = _build_result_payload(
+        "sal",
+        config,
+        run_name,
+        device,
+        history,
+        best_test_acc,
+        "diverged" if diverged_epoch is not None else "completed",
+        init_metrics=init_metrics,
+        diverged_epoch=diverged_epoch,
+    )
     write_json(out_dir / "metrics.json", result)
     return result
 
@@ -470,6 +536,8 @@ def _train_epoch_sgd(
 def train_sgd(config: RunConfig) -> Dict[str, object]:
     set_seed(config.seed)
     device = choose_device(config.device)
+    run_name = _resolve_run_name(config, "sgd")
+    out_dir = Path(config.output_dir) / run_name
 
     data = build_cifar10_loaders(
         data_root=config.data_root,
@@ -497,6 +565,10 @@ def train_sgd(config: RunConfig) -> Dict[str, object]:
 
     history: List[Dict[str, float]] = []
     best_test_acc = -1.0
+    write_json(
+        out_dir / "metrics.json",
+        _build_result_payload("sgd", config, run_name, device, history, best_test_acc, "running"),
+    )
     for epoch in range(1, config.epochs + 1):
         train_metrics = _train_epoch_sgd(model, data.train_loader, optimizer, device, config.log_every)
         test_metrics = _eval_sgd(model, data.test_loader, device)
@@ -510,6 +582,10 @@ def train_sgd(config: RunConfig) -> Dict[str, object]:
         }
         history.append(row)
         best_test_acc = max(best_test_acc, test_metrics["acc"])
+        write_json(
+            out_dir / "metrics.json",
+            _build_result_payload("sgd", config, run_name, device, history, best_test_acc, "running"),
+        )
 
         print(
             f"[SGD][epoch {epoch:03d}] "
@@ -517,16 +593,6 @@ def train_sgd(config: RunConfig) -> Dict[str, object]:
             f"train_loss={train_metrics['loss']:.4f} test_loss={test_metrics['loss']:.4f}"
         )
 
-    run_name = config.run_name or f"sgd_cifar10_seed{config.seed}_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
-    out_dir = Path(config.output_dir) / run_name
-    result = {
-        "method": "sgd",
-        "config": config,
-        "run_name": run_name,
-        "device": str(device),
-        "best_test_acc": best_test_acc,
-        "final_test_acc": history[-1]["test_acc"] if history else 0.0,
-        "history": history,
-    }
+    result = _build_result_payload("sgd", config, run_name, device, history, best_test_acc, "completed")
     write_json(out_dir / "metrics.json", result)
     return result
