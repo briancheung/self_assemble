@@ -129,6 +129,9 @@ fi
 if [ -n "${STAGE3_BAR_V_SCALE:-}" ]; then
   EXTRA_ARGS+=(--stage3-bar-v-scale "$STAGE3_BAR_V_SCALE")
 fi
+if [ -n "${STAGE3_UPDATE_CLIP:-}" ]; then
+  EXTRA_ARGS+=(--stage3-update-clip "$STAGE3_UPDATE_CLIP")
+fi
 if [ -n "${STAGE4_EPOCH:-}" ]; then
   EXTRA_ARGS+=(--stage4-epoch "$STAGE4_EPOCH")
 fi
@@ -143,6 +146,9 @@ if [ -n "${STAGE4_BAR_W_SCALE:-}" ]; then
 fi
 if [ -n "${STAGE4_BAR_V_SCALE:-}" ]; then
   EXTRA_ARGS+=(--stage4-bar-v-scale "$STAGE4_BAR_V_SCALE")
+fi
+if [ -n "${STAGE4_UPDATE_CLIP:-}" ]; then
+  EXTRA_ARGS+=(--stage4-update-clip "$STAGE4_UPDATE_CLIP")
 fi
 if [ -n "${WARMUP_EPOCHS:-}" ]; then
   EXTRA_ARGS+=(--warmup-epochs "$WARMUP_EPOCHS")

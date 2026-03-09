@@ -82,11 +82,13 @@ class RunConfig:
     stage3_v_scale: float = 1.0
     stage3_bar_w_scale: float = 1.0
     stage3_bar_v_scale: float = 1.0
+    stage3_update_clip: Optional[float] = None
     stage4_epoch: int = 0
     stage4_w_scale: float = 1.0
     stage4_v_scale: float = 1.0
     stage4_bar_w_scale: float = 1.0
     stage4_bar_v_scale: float = 1.0
+    stage4_update_clip: Optional[float] = None
     warmup_epochs: int = 0
     warmup_w_scale: float = 1.0
     warmup_v_scale: float = 1.0
@@ -159,6 +161,14 @@ def _scheduled_lr_ratios(config: RunConfig, epoch: int) -> tuple[LRRatios, Dict[
     )
 
 
+def _scheduled_update_clip(config: RunConfig, epoch: int) -> Optional[float]:
+    if config.stage4_epoch > 0 and epoch >= config.stage4_epoch and config.stage4_update_clip is not None:
+        return config.stage4_update_clip
+    if config.stage3_epoch > 0 and epoch >= config.stage3_epoch and config.stage3_update_clip is not None:
+        return config.stage3_update_clip
+    return config.update_clip
+
+
 def _mean_sample_norms(values: List[torch.Tensor]) -> List[float]:
     return [float(t.norm(dim=1).mean().item()) for t in values]
 
@@ -229,6 +239,7 @@ def _train_epoch_sal(
     device: torch.device,
     config: RunConfig,
     ratios: LRRatios,
+    update_clip: Optional[float],
 ) -> Dict[str, object]:
     if config.forward_modulation not in {"off", "one_step"}:
         raise ValueError("forward_modulation must be one of: off, one_step")
@@ -296,7 +307,7 @@ def _train_epoch_sal(
             config.base_lr,
             ratios,
             config.weight_decay,
-            update_clip=config.update_clip,
+            update_clip=update_clip,
             weight_clip=config.weight_clip,
             update_variant=config.sal_update_variant,
         )
@@ -408,7 +419,15 @@ def train_sal(config: RunConfig) -> Dict[str, object]:
     )
     for epoch in range(1, config.epochs + 1):
         ratios, warmup_scales, schedule_mode = _scheduled_lr_ratios(config, epoch)
-        train_metrics = _train_epoch_sal(model, data.train_loader, device, config, ratios)
+        effective_update_clip = _scheduled_update_clip(config, epoch)
+        train_metrics = _train_epoch_sal(
+            model,
+            data.train_loader,
+            device,
+            config,
+            ratios,
+            effective_update_clip,
+        )
         if train_metrics["diverged"] > 0:
             diverged_epoch = epoch
             print(f"[SAL][epoch {epoch:03d}] diverged (non-finite loss). stopping early.")
@@ -437,6 +456,7 @@ def train_sal(config: RunConfig) -> Dict[str, object]:
                 "bar_w": ratios.bar_w,
                 "bar_v": ratios.bar_v,
             },
+            "effective_update_clip": effective_update_clip,
             "schedule_mode": schedule_mode,
             "warmup_scales": warmup_scales,
             "alignment": alignment_metrics,
