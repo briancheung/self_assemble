@@ -265,11 +265,18 @@ def build_codex_command(
         args.codex_bin,
         "-C",
         str(project_root),
-        "-a",
-        args.approval_policy,
-        "-s",
-        args.sandbox,
     ]
+    if args.bypass_sandbox:
+        cmd.append("--dangerously-bypass-approvals-and-sandbox")
+    else:
+        cmd.extend(
+            [
+                "-a",
+                args.approval_policy,
+                "-s",
+                args.sandbox,
+            ]
+        )
     if args.search:
         cmd.append("--search")
     if args.profile:
@@ -541,6 +548,11 @@ def parse_args() -> argparse.Namespace:
         default=os.environ.get("CODEX_APPROVAL_POLICY", "never"),
     )
     parser.add_argument("--search", action="store_true", default=os.environ.get("CODEX_SEARCH", "0") == "1")
+    parser.add_argument(
+        "--bypass-sandbox",
+        action="store_true",
+        default=os.environ.get("CODEX_BYPASS_SANDBOX", "0") == "1",
+    )
     parser.add_argument("--ephemeral", action="store_true", default=False)
     parser.add_argument("--add-dir", action="append", default=[])
 
