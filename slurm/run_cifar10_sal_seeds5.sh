@@ -114,6 +114,36 @@ fi
 if [ -n "${STAGE2_BAR_V_START_SCALE:-}" ]; then
   EXTRA_ARGS+=(--stage2-bar-v-start-scale "$STAGE2_BAR_V_START_SCALE")
 fi
+if [ -n "${STAGE3_EPOCH:-}" ]; then
+  EXTRA_ARGS+=(--stage3-epoch "$STAGE3_EPOCH")
+fi
+if [ -n "${STAGE3_W_SCALE:-}" ]; then
+  EXTRA_ARGS+=(--stage3-w-scale "$STAGE3_W_SCALE")
+fi
+if [ -n "${STAGE3_V_SCALE:-}" ]; then
+  EXTRA_ARGS+=(--stage3-v-scale "$STAGE3_V_SCALE")
+fi
+if [ -n "${STAGE3_BAR_W_SCALE:-}" ]; then
+  EXTRA_ARGS+=(--stage3-bar-w-scale "$STAGE3_BAR_W_SCALE")
+fi
+if [ -n "${STAGE3_BAR_V_SCALE:-}" ]; then
+  EXTRA_ARGS+=(--stage3-bar-v-scale "$STAGE3_BAR_V_SCALE")
+fi
+if [ -n "${STAGE4_EPOCH:-}" ]; then
+  EXTRA_ARGS+=(--stage4-epoch "$STAGE4_EPOCH")
+fi
+if [ -n "${STAGE4_W_SCALE:-}" ]; then
+  EXTRA_ARGS+=(--stage4-w-scale "$STAGE4_W_SCALE")
+fi
+if [ -n "${STAGE4_V_SCALE:-}" ]; then
+  EXTRA_ARGS+=(--stage4-v-scale "$STAGE4_V_SCALE")
+fi
+if [ -n "${STAGE4_BAR_W_SCALE:-}" ]; then
+  EXTRA_ARGS+=(--stage4-bar-w-scale "$STAGE4_BAR_W_SCALE")
+fi
+if [ -n "${STAGE4_BAR_V_SCALE:-}" ]; then
+  EXTRA_ARGS+=(--stage4-bar-v-scale "$STAGE4_BAR_V_SCALE")
+fi
 if [ -n "${WARMUP_EPOCHS:-}" ]; then
   EXTRA_ARGS+=(--warmup-epochs "$WARMUP_EPOCHS")
 fi
