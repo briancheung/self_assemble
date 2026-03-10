@@ -82,6 +82,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--stage4-bar-w-scale", type=float, default=1.0)
     parser.add_argument("--stage4-bar-v-scale", type=float, default=1.0)
     parser.add_argument("--stage4-update-clip", type=float, default=None)
+    parser.add_argument("--stage4-sgd-like-alpha-bar-w", type=float, default=0.0)
     parser.add_argument("--warmup-epochs", type=int, default=0)
     parser.add_argument("--warmup-w-scale", type=float, default=1.0)
     parser.add_argument("--warmup-v-scale", type=float, default=1.0)
@@ -172,6 +173,7 @@ def main() -> None:
         stage4_bar_w_scale=args.stage4_bar_w_scale,
         stage4_bar_v_scale=args.stage4_bar_v_scale,
         stage4_update_clip=args.stage4_update_clip,
+        stage4_sgd_like_alpha_bar_w=args.stage4_sgd_like_alpha_bar_w,
         log_every=args.log_every,
         warmup_epochs=args.warmup_epochs,
         warmup_w_scale=args.warmup_w_scale,

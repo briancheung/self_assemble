@@ -148,6 +148,9 @@ fi
 if [ -n "${STAGE4_UPDATE_CLIP:-}" ]; then
   EXTRA_ARGS+=(--stage4-update-clip "$STAGE4_UPDATE_CLIP")
 fi
+if [ -n "${STAGE4_SGD_LIKE_ALPHA_BAR_W:-}" ]; then
+  EXTRA_ARGS+=(--stage4-sgd-like-alpha-bar-w "$STAGE4_SGD_LIKE_ALPHA_BAR_W")
+fi
 if [ -n "${WARMUP_EPOCHS:-}" ]; then
   EXTRA_ARGS+=(--warmup-epochs "$WARMUP_EPOCHS")
 fi

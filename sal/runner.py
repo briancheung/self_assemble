@@ -89,6 +89,7 @@ class RunConfig:
     stage4_bar_w_scale: float = 1.0
     stage4_bar_v_scale: float = 1.0
     stage4_update_clip: Optional[float] = None
+    stage4_sgd_like_alpha_bar_w: float = 0.0
     warmup_epochs: int = 0
     warmup_w_scale: float = 1.0
     warmup_v_scale: float = 1.0
@@ -167,6 +168,16 @@ def _scheduled_update_clip(config: RunConfig, epoch: int) -> Optional[float]:
     if config.stage3_epoch > 0 and epoch >= config.stage3_epoch and config.stage3_update_clip is not None:
         return config.stage3_update_clip
     return config.update_clip
+
+
+def _scheduled_coupling_alphas(config: RunConfig, epoch: int) -> Dict[str, float]:
+    if config.stage4_epoch > 0 and epoch >= config.stage4_epoch:
+        return {
+            "v": 0.0,
+            "bar_w": config.stage4_sgd_like_alpha_bar_w,
+            "bar_v": 0.0,
+        }
+    return {"v": 0.0, "bar_w": 0.0, "bar_v": 0.0}
 
 
 def _mean_sample_norms(values: List[torch.Tensor]) -> List[float]:
@@ -420,6 +431,15 @@ def train_sal(config: RunConfig) -> Dict[str, object]:
     for epoch in range(1, config.epochs + 1):
         ratios, warmup_scales, schedule_mode = _scheduled_lr_ratios(config, epoch)
         effective_update_clip = _scheduled_update_clip(config, epoch)
+        coupling_alphas = _scheduled_coupling_alphas(config, epoch)
+        if any(alpha > 0.0 for alpha in coupling_alphas.values()):
+            # Keep the late-only blend directional so it changes alignment, not transport magnitude.
+            model.blend_sgd_like_couplings(
+                alpha_v=coupling_alphas["v"],
+                alpha_bar_w=coupling_alphas["bar_w"],
+                alpha_bar_v=coupling_alphas["bar_v"],
+                renorm_feedback=True,
+            )
         train_metrics = _train_epoch_sal(
             model,
             data.train_loader,
@@ -457,6 +477,7 @@ def train_sal(config: RunConfig) -> Dict[str, object]:
                 "bar_v": ratios.bar_v,
             },
             "effective_update_clip": effective_update_clip,
+            "effective_coupling_alphas": coupling_alphas,
             "schedule_mode": schedule_mode,
             "warmup_scales": warmup_scales,
             "alignment": alignment_metrics,

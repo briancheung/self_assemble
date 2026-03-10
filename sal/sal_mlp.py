@@ -133,7 +133,7 @@ class SALMLP:
             or self.sgd_like_alpha_bar_w > 0.0
             or self.sgd_like_alpha_bar_v > 0.0
         ):
-            self._blend_sgd_like_couplings(
+            self.blend_sgd_like_couplings(
                 alpha_v=self.sgd_like_alpha_v,
                 alpha_bar_w=self.sgd_like_alpha_bar_w,
                 alpha_bar_v=self.sgd_like_alpha_bar_v,
@@ -173,6 +173,30 @@ class SALMLP:
             self.V[l].mul_(1.0 - alpha_v).add_(alpha_v * self._rect_identity_like(self.V[l]))
             self.barV[l].mul_(1.0 - alpha_bar_v).add_(alpha_bar_v * self._rect_identity_like(self.barV[l]))
             self.barW[l].mul_(1.0 - alpha_bar_w).add_(alpha_bar_w * self._barw_transpose_target(layer_idx=l))
+
+    @torch.no_grad()
+    def blend_sgd_like_couplings(
+        self,
+        alpha_v: float,
+        alpha_bar_w: float,
+        alpha_bar_v: float,
+        *,
+        renorm_feedback: bool = False,
+    ) -> None:
+        self._blend_sgd_like_couplings(
+            alpha_v=alpha_v,
+            alpha_bar_w=alpha_bar_w,
+            alpha_bar_v=alpha_bar_v,
+        )
+        if not renorm_feedback:
+            return
+        for idx in range(len(self.W)):
+            if alpha_v > 0.0:
+                self._renorm_to_fro(self.V[idx], self._v_fro_targets[idx])
+            if alpha_bar_w > 0.0:
+                self._renorm_to_fro(self.barW[idx], self._bar_w_fro_targets[idx])
+            if alpha_bar_v > 0.0:
+                self._renorm_to_fro(self.barV[idx], self._bar_v_fro_targets[idx])
 
     def _flattened_cosine(self, a: torch.Tensor, b: torch.Tensor) -> float:
         return float(F.cosine_similarity(a.reshape(-1), b.reshape(-1), dim=0).item())
